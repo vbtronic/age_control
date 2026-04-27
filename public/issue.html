@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Issuer — Age Verification Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { colors: { 'eu': '#003399', 'eu-gold': '#FFCC00' } } } }</script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <header class="bg-[#003399] text-white shadow-lg">
+    <div class="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">🛡️</span>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">Age Verification Demo</h1>
+          <p class="text-xs text-blue-200">Inspired by EU Digital Identity Wallet</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-5">
+        <nav class="flex gap-6 text-sm font-medium">
+          <a href="/" data-i18n="nav.home" class="hover:text-[#FFCC00] transition-colors">Domů</a>
+          <a href="/issue.html" data-i18n="nav.issuer" class="text-[#FFCC00]">Issuer</a>
+          <a href="/verify.html" data-i18n="nav.verifier" class="hover:text-[#FFCC00] transition-colors">Verifier</a>
+        </nav>
+        <div class="flex items-center gap-0.5 border border-blue-400 rounded px-1 py-0.5">
+          <button data-lang-btn="cs" onclick="I18N.set('cs')">CZ</button>
+          <span class="text-blue-400 text-xs">|</span>
+          <button data-lang-btn="en" onclick="I18N.set('en')">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bg-white border-b border-gray-200">
+    <div class="max-w-4xl mx-auto px-6 py-3 flex items-center gap-3 text-sm">
+      <span class="bg-[#003399] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+      <span data-i18n="issue.step.label" class="font-medium text-[#003399]">Issuer — vydání credential</span>
+      <span class="text-gray-300 mx-1">→</span>
+      <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 border-gray-200 text-gray-400">2</span>
+      <span class="text-gray-400">Wallet</span>
+      <span class="text-gray-300 mx-1">→</span>
+      <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 border-gray-200 text-gray-400">3</span>
+      <span class="text-gray-400">Verifier</span>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-4xl mx-auto px-6 py-10 w-full">
+
+    <div class="mb-8">
+      <h2 data-i18n="issue.heading" class="text-2xl font-bold text-gray-900 mb-2">🏛️ Issuer — vydání Age Credential</h2>
+      <p data-i18n="issue.desc" class="text-gray-500">Issuer vygeneruje kryptografický klíčový pár (ECDSA P-256), podepíše věkový credential a uloží ho do vaší peněženky (LocalStorage). Demo věk je pevně nastaven na 16 let.</p>
+    </div>
+
+    <div class="flex flex-wrap gap-4 mb-8 items-center">
+      <div class="flex items-center gap-2">
+        <label data-i18n="issue.label.age_input" for="input-age" class="text-sm font-medium text-gray-600">Věk:</label>
+        <input id="input-age" type="number" value="16" min="1" max="120"
+          class="w-20 border border-gray-300 rounded-lg px-3 py-2 text-center font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#003399]">
+      </div>
+      <button id="btn-issue" data-i18n="issue.btn.issue" class="bg-[#003399] text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-800 transition-colors shadow-sm">
+        Vydat Credential
+      </button>
+      <button id="btn-clear" data-i18n="issue.btn.clear" class="text-red-500 border border-red-200 px-6 py-3 rounded-lg font-semibold hover:bg-red-50 transition-colors text-sm">
+        Vymazat peněženku
+      </button>
+    </div>
+
+    <div id="empty-state" class="bg-white rounded-xl p-10 text-center border border-dashed border-gray-300 text-gray-400">
+      <div class="text-4xl mb-3">👛</div>
+      <p data-i18n="issue.empty.title" class="font-medium">Peněženka je prázdná</p>
+      <p data-i18n="issue.empty.desc" class="text-sm mt-1">Klikněte na „Vydat Credential" pro zahájení</p>
+    </div>
+
+    <div id="credential-display" class="hidden space-y-4">
+
+      <div class="bg-white rounded-xl p-6 border border-green-200 shadow-sm">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="text-green-500 text-lg">✓</span>
+          <h3 data-i18n="issue.credential.title" class="font-bold text-gray-800">Credential vydán a uložen do peněženky</h3>
+          <span class="ml-auto bg-green-100 text-green-700 text-xs font-medium px-2 py-0.5 rounded-full">LocalStorage</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4 text-sm">
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p data-i18n="issue.label.age" class="text-xs text-gray-400 uppercase tracking-wide mb-1">Věk (demo)</p>
+            <p class="font-bold text-gray-900 text-xl" id="cred-age">—</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3">
+            <p data-i18n="issue.label.issued" class="text-xs text-gray-400 uppercase tracking-wide mb-1">Vydáno</p>
+            <p class="font-medium text-gray-900" id="cred-issued">—</p>
+          </div>
+          <div class="bg-gray-50 rounded-lg p-3 col-span-2">
+            <p data-i18n="issue.label.issuer" class="text-xs text-gray-400 uppercase tracking-wide mb-1">Issuer</p>
+            <p class="font-mono text-gray-700" id="cred-issuer">—</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+        <h3 data-i18n="issue.crypto.title" class="font-bold text-gray-700 text-sm uppercase tracking-wide mb-3">🔐 Kryptografické údaje</h3>
+        <div class="space-y-3 text-sm">
+          <div>
+            <p data-i18n="issue.label.sig" class="text-xs text-gray-400 mb-1">ECDSA Podpis (zkrácený)</p>
+            <p class="font-mono bg-gray-50 rounded p-2 text-gray-600 break-all" id="cred-sig">—</p>
+          </div>
+          <div>
+            <p data-i18n="issue.label.pubkey" class="text-xs text-gray-400 mb-1">Veřejný klíč · x souřadnice (zkrácená)</p>
+            <p class="font-mono bg-gray-50 rounded p-2 text-gray-600 break-all" id="cred-pubkey">—</p>
+          </div>
+        </div>
+      </div>
+
+      <details class="bg-white rounded-xl border border-gray-100 shadow-sm">
+        <summary class="p-6 cursor-pointer font-bold text-gray-700 text-sm uppercase tracking-wide select-none" data-i18n="issue.raw.title">📄 Raw Credential JSON</summary>
+        <div class="px-6 pb-6">
+          <pre id="cred-json" class="bg-gray-50 rounded-lg p-4 text-xs text-gray-600 overflow-auto font-mono">—</pre>
+        </div>
+      </details>
+
+      <div class="bg-[#FFCC00] bg-opacity-20 border border-[#FFCC00] rounded-xl p-4 text-sm text-gray-700">
+        <span data-i18n="issue.warning">Privátní klíč je v tomto demu uložen v LocalStorage pro jednoduchost. V produkci by byl uložen v Secure Enclave nebo HSM a nikdy by neopustil zařízení.</span>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btn-goto-verify" data-i18n="issue.btn.goto_verify" class="bg-[#003399] text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-800 transition-colors">
+          Přejít na Verifier →
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-gray-200 py-4 mt-auto">
+    <div class="max-w-4xl mx-auto px-6 flex items-center justify-between text-xs text-gray-400">
+      <div class="flex items-center gap-2">
+        <a href="https://bruncsoft.com" class="text-[#003399] hover:underline">Bruncsoft</a>
+        · <a href="https://vbtronic.com" class="text-[#003399] hover:underline">Viktor Brunclík</a>
+        · <a href="/license" data-i18n="footer.license" class="text-[#003399] hover:underline font-medium">MIT Licence</a>
+      </div>
+      <div>
+        <span data-i18n="footer.inspired">Inspirováno</span>
+        <a href="https://github.com/eu-digital-identity-wallet/av-app-android-wallet-ui" class="hover:text-gray-600 underline ml-1">EU Digital Identity Wallet (EUPL v1.2)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/crypto.js"></script>
+  <script src="/js/issue.js"></script>
+</body>
+</html>

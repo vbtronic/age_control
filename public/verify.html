@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verifier — Age Verification Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { colors: { 'eu': '#003399', 'eu-gold': '#FFCC00' } } } }</script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <header class="bg-[#003399] text-white shadow-lg">
+    <div class="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl">🛡️</span>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">Age Verification Demo</h1>
+          <p class="text-xs text-blue-200">Inspired by EU Digital Identity Wallet</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-5">
+        <nav class="flex gap-6 text-sm font-medium">
+          <a href="/" data-i18n="nav.home" class="hover:text-[#FFCC00] transition-colors">Domů</a>
+          <a href="/issue.html" data-i18n="nav.issuer" class="hover:text-[#FFCC00] transition-colors">Issuer</a>
+          <a href="/verify.html" data-i18n="nav.verifier" class="text-[#FFCC00]">Verifier</a>
+        </nav>
+        <div class="flex items-center gap-0.5 border border-blue-400 rounded px-1 py-0.5">
+          <button data-lang-btn="cs" onclick="I18N.set('cs')">CZ</button>
+          <span class="text-blue-400 text-xs">|</span>
+          <button data-lang-btn="en" onclick="I18N.set('en')">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bg-white border-b border-gray-200">
+    <div class="max-w-4xl mx-auto px-6 py-3 flex items-center gap-3 text-sm">
+      <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 border-gray-200 text-gray-400">1</span>
+      <span class="text-gray-400">Issuer</span>
+      <span class="text-gray-300 mx-1">→</span>
+      <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 border-gray-200 text-gray-400">2</span>
+      <span class="text-gray-400">Wallet</span>
+      <span class="text-gray-300 mx-1">→</span>
+      <span class="bg-[#003399] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+      <span data-i18n="verify.step.label" class="font-medium text-[#003399]">Verifier — ověření věku</span>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-4xl mx-auto px-6 py-10 w-full">
+
+    <div class="mb-8">
+      <h2 data-i18n="verify.heading" class="text-2xl font-bold text-gray-900 mb-2">🔍 Verifier — ověření věku</h2>
+      <p data-i18n="verify.desc" class="text-gray-500">Verifier přečte credential z vaší peněženky (LocalStorage), ověří ECDSA podpis a vyhodnotí, zda je věk ≥ 18 let. Po ověření se credential automaticky obnoví.</p>
+    </div>
+
+    <div class="bg-white rounded-xl p-4 border border-gray-100 shadow-sm mb-6 flex items-center gap-3">
+      <span class="text-lg">👛</span>
+      <div>
+        <p data-i18n="verify.wallet.label" class="text-xs text-gray-400 uppercase tracking-wide mb-1">Stav peněženky</p>
+        <div id="wallet-badge">—</div>
+      </div>
+    </div>
+
+    <div class="flex gap-4 mb-8">
+      <button id="btn-verify" data-i18n="verify.btn.verify" class="bg-[#003399] text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-800 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+        Ověřit věk
+      </button>
+      <a href="/issue.html" data-i18n="verify.btn.back" class="text-[#003399] border border-[#003399] px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors text-sm flex items-center">
+        ← Zpět na Issuer
+      </a>
+    </div>
+
+    <div id="status" class="hidden mb-6"></div>
+    <div id="result" class="hidden mb-6"></div>
+
+    <div id="rotation-notice" data-i18n="verify.rotation" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-700 mb-6">
+      🔄 Credential obnoven. Po každém ověření se automaticky vygeneruje nový klíčový pár a credential (simulace one-time use z EUDIW standardu).
+    </div>
+
+    <div class="mt-8 bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+      <h3 data-i18n="verify.howto.title" class="font-bold text-gray-700 text-sm uppercase tracking-wide mb-4">Co se děje pod kapotou</h3>
+      <ol class="space-y-2 text-sm text-gray-600 list-decimal list-inside">
+        <li>Verifier reads <code class="bg-gray-100 px-1 rounded">eudiw_wallet</code> from LocalStorage</li>
+        <li>Validates all required fields (<code class="bg-gray-100 px-1 rounded">credential</code>, <code class="bg-gray-100 px-1 rounded">signature</code>, <code class="bg-gray-100 px-1 rounded">publicKey</code>)</li>
+        <li>Imports public key (JWK, ECDSA P-256)</li>
+        <li>Verifies ECDSA signature via <code class="bg-gray-100 px-1 rounded">crypto.subtle.verify()</code></li>
+        <li>If valid → checks age ≥ 18 → approves or denies</li>
+        <li>Generates new key pair + credential (rotation)</li>
+      </ol>
+      <p data-i18n="verify.howto.note" class="text-xs text-gray-400 mt-4">Verifier nikdy nevidí privátní klíč. Tamperingem credential v LocalStorage se podpis rozbije a ověření selže.</p>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-gray-200 py-4 mt-auto">
+    <div class="max-w-4xl mx-auto px-6 flex items-center justify-between text-xs text-gray-400">
+      <div class="flex items-center gap-2">
+        <a href="https://bruncsoft.com" class="text-[#003399] hover:underline">Bruncsoft</a>
+        · <a href="https://vbtronic.com" class="text-[#003399] hover:underline">Viktor Brunclík</a>
+        · <a href="/license" data-i18n="footer.license" class="text-[#003399] hover:underline font-medium">MIT Licence</a>
+      </div>
+      <div>
+        <span data-i18n="footer.inspired">Inspirováno</span>
+        <a href="https://github.com/eu-digital-identity-wallet/av-app-android-wallet-ui" class="hover:text-gray-600 underline ml-1">EU Digital Identity Wallet (EUPL v1.2)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/crypto.js"></script>
+  <script src="/js/verify.js"></script>
+</body>
+</html>
